@@ -757,3 +757,29 @@ installed in the VM from the local ISO pointed at `ghcr.io/needlesspage819/kestr
 after a restart the VM ran the published image with the desktop, controller support and no
 failed services.
 
+
+## D37 – Kestrel's name everywhere, and Discover without the firmware error
+
+Found on the Dell (GTX 1660 Ti) after the first real installation (2026-11-28):
+
+**"About this system" showed Fedora.** The Fedora logo, the word "Kinoite" and Fedora's website
+came from `/usr/lib/os-release` (`LOGO`, `VARIANT`, `HOME_URL`, ...) and from KDE's
+`/etc/xdg/kcm-about-distrorc` (Fedora's logo picture). Now: the Kestrel logo (a blue app tile
+with the bird, drawn by `image/artwork/kestrel_icons.py --logo`, the same picture as
+`docs/icon.svg` in the README), the link to Kestrel's GitHub page, no "Kinoite", and the
+computer's default name "kestrel". `ID=fedora` stays, so tools that check for Fedora still work.
+
+**The PC's boot menu and BIOS showed "Fedora".** That is the firmware's boot entry, which the
+installer creates with Fedora's name. A small step at every start (`kestrel-boot-entry.service`)
+replaces the entry that starts Kestrel's own boot loader with one named "Kestrel OS", at the
+same place in the boot order. Entries of other systems (Windows, other Linux installs) are not
+touched. Checked in the VM: renamed, still the first entry, and the VM starts from it. Kestrel's
+own boot menu (GRUB) already said "Kestrel OS 44".
+
+**Discover showed "Failed to download metadata for lvfs: attempted previous download ...".**
+The list of firmware updates (from the LVFS) was never downloaded in the background, because
+fwupd's refresh timer was off. So Discover downloaded it itself at every start, from two of its
+parts at the same moment, and the second one was refused. Now the system keeps the list up to
+date (`fwupd-refresh.timer`, also two minutes after each start); Discover then finds a fresh list
+and shows no error (checked in the VM). The empty start page on the Dell was Discover still
+loading the app list from Flathub at that moment.

@@ -11,6 +11,7 @@ bird where it fits:
     white symbol, text and pictures are white pages.
 All icons are 128x128 SVG.
 Usage: kestrel_icons.py --install THEME_DIR     install into the Kestrel icon theme (image build)
+       kestrel_icons.py --logo FILE.svg          the Kestrel OS logo (system and docs/icon.svg)
        kestrel_icons.py OUTPUT_DIR [WHITESUR_DIR] write the drawings (and a comparison page)
 """
 import math
@@ -354,6 +355,7 @@ INSTALL = {
         "app-archiver": ["org.kde.ark", "ark", "utilities-file-archiver"],
         # Own name, not "system-software-install": that one means "install software" in other apps.
         "app-installer": ["kestrel-installer", "anaconda", "org.fedoraproject.AnacondaInstaller", "liveinst"],
+        "app-logo": ["kestrel-logo"],
     },
     "places": {
         "trash": ["user-trash"],
@@ -382,8 +384,16 @@ INSTALL = {
 }
 
 
+def logo():
+    """The Kestrel OS logo: a blue app tile with the white bird. Used for "About this system"
+    (os-release LOGO, kcm-about-distrorc) and as docs/icon.svg in the README."""
+    return tile("logo", "blue", bird(64 - 8 * 5.2, 61 - 7.7 * 5.2, 5.2, "url(#bw)"),
+                lin("bw", "#ffffff", "#e3e7ff"))
+
+
 def drawings():
     out = {f"app-{n}": tile(n, c, g, d) for n, (c, d, g) in APPS.items()}
+    out["app-logo"] = logo()
     out["trash"], out["trash-full"] = trash(False), trash(True)
     out.update({f"folder-{k}": folder(k) for k in FOLDER_GLYPHS})
     out.update({f"file-{k}": page(k) for k in FILE_TYPES})
@@ -404,6 +414,10 @@ def install(theme_dir):
 def main():
     if sys.argv[1] == "--install":
         install(Path(sys.argv[2]))
+        return
+    if sys.argv[1] == "--logo":          # kestrel_icons.py --logo FILE.svg
+        Path(sys.argv[2]).parent.mkdir(parents=True, exist_ok=True)
+        Path(sys.argv[2]).write_text(logo())
         return
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)

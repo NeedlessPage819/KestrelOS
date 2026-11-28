@@ -21,7 +21,7 @@ systemctl enable kestrel-live-space.service
 # background: no GPU setup (it would blacklist drivers and reboot), no Flatpak downloads,
 # no automatic updates.
 systemctl disable kestrel-gpu-setup.service kestrel-flatpak-setup.service \
-    rpm-ostreed-automatic.timer flatpak-system-update.timer
+    rpm-ostreed-automatic.timer flatpak-system-update.timer fwupd-refresh.timer
 
 # The installer installs the Kestrel image stored on the ISO next to the live system
 # (iso/live/build-iso.sh puts it in /container). dmsquash-live mounts the ISO at

@@ -202,6 +202,9 @@ check "Windows programs open with Wine" in_session \
 check "Wine has its .NET and HTML engines" remote \
     'compgen -G "/usr/share/wine/mono/wine-mono-*" >/dev/null && compgen -G "/usr/share/wine/gecko/wine-gecko-*" >/dev/null'
 check "GPU setup ran" remote 'test -f /var/lib/kestrel/gpu-setup.done'
+# The firmware boot menu shows Kestrel, not Fedora (D37).
+check "Firmware list refreshes in the background" remote 'systemctl is-enabled -q fwupd-refresh.timer'
+check "Boot entry is named Kestrel OS" as_root 'efibootmgr | grep -q "Kestrel OS" && ! efibootmgr | grep -q "Fedora"'
 # The Nvidia path of the GPU setup, with a simulated card (the VM has none): every step must
 # work. A missing service stopped it on a real GTX 1660 Ti, leaving the desktop black (D5).
 # The staged change is thrown away again, so the rest of the test runs unchanged.

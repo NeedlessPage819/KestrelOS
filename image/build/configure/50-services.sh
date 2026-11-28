@@ -2,6 +2,8 @@
 systemctl enable \
     kestrel-gpu-setup.service \
     kestrel-flatpak-setup.service \
+    kestrel-boot-entry.service \
+    fwupd-refresh.timer \
     cups.socket
 
 # Flathub is the only app source (DECISIONS.md D8); Fedora's Flatpak remote would show duplicates.

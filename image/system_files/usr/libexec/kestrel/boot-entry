@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Names this computer's firmware boot entry "Kestrel OS" instead of "Fedora" (DECISIONS.md D37).
+#
+# The installer creates the entry with Fedora's name, so the PC's boot menu (F12) and the BIOS
+# setup showed "Fedora". This replaces only the entry that starts Kestrel's own boot loader
+# (\EFI\fedora\shimx64.efi on the EFI partition mounted at /boot/efi), at the same place in the
+# boot order. Other systems' entries (Windows, other Linux installs) are never touched.
+# Runs at every start; does nothing when the name is already right.
+set -euo pipefail
+
+readonly LABEL="Kestrel OS"
+readonly LOADER='\EFI\fedora\shimx64.efi'
+log() { echo "kestrel-boot-entry: $*"; }
+
+[[ -d /sys/firmware/efi/efivars ]] || { log "not started with UEFI, nothing to do"; exit 0; }
+esp=$(findmnt -n -o SOURCE /boot/efi) || { log "no EFI partition at /boot/efi"; exit 0; }
+partuuid=$(lsblk -n -d -o PARTUUID "$esp" | tr 'A-Z' 'a-z')
+disk=/dev/$(lsblk -n -d -o PKNAME "$esp")
+part=$(<"/sys/class/block/${esp##*/}/partition")
+[[ -n $partuuid && -b $disk && -n $part ]] || { log "could not identify $esp"; exit 0; }
+
+# Entries on this EFI partition that start Kestrel's shim, as "NUMBER<tab>NAME".
+ours() {
+    efibootmgr | tr 'A-Z' 'a-z' | grep -F "hd($part,gpt,$partuuid," | grep -F 'shimx64.efi' |
+        sed -n 's/^boot\([0-9a-f]\{4\}\)\*\{0,1\} \(.*\)\t.*/\1\t\2/p'
+}
+entries=$(ours)
+[[ -n $entries ]] || { log "no boot entry for Kestrel's boot loader found"; exit 0; }
+if ! grep -qvi $'\tkestrel os$' <<<"$entries"; then
+    exit 0      # every entry already says "Kestrel OS"
+fi
+
+old=$(grep -vi $'\tkestrel os$' <<<"$entries" | cut -f1 | head -1)
+order=$(efibootmgr | sed -n 's/^BootOrder: //p' | tr 'A-Z' 'a-z')
+keep=$(grep -i $'\tkestrel os$' <<<"$entries" | cut -f1 | head -1 || true)
+if [[ -z $keep ]]; then
+    efibootmgr --quiet --create --disk "$disk" --part "$part" --label "$LABEL" --loader "$LOADER"
+    keep=$(ours | grep -i $'\tkestrel os$' | cut -f1 | head -1)
+    [[ -n $keep ]] || { log "could not create the new boot entry"; exit 1; }
+fi
+# The new entry takes the old one's place in the boot order; then the old ones go.
+new_order=$(tr ',' '\n' <<<"$order" | grep -vx "$keep" | sed "s/^$old\$/$keep/" | paste -sd,)
+[[ ,$new_order, == *",$keep,"* ]] || new_order=$keep${new_order:+,$new_order}
+efibootmgr --quiet --bootorder "$new_order"
+for n in $(grep -vi $'\tkestrel os$' <<<"$entries" | cut -f1); do
+    efibootmgr --quiet --bootnum "$n" --delete-bootnum
+done
+log "boot entry renamed to \"$LABEL\" (Boot$keep, boot order $new_order)"

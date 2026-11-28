@@ -1,0 +1,11 @@
+[Unit]
+Description=Kestrel OS: name the firmware boot entry "Kestrel OS" (DECISIONS.md D37)
+ConditionPathExists=/sys/firmware/efi/efivars
+RequiresMountsFor=/boot/efi
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/kestrel/boot-entry
+
+[Install]
+WantedBy=multi-user.target

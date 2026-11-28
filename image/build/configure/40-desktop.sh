@@ -19,12 +19,33 @@ grep -q '^X-KDE-Shortcuts=' "$krunner" || die "KRunner shortcut entry not found"
 sed -i '0,/^X-KDE-Shortcuts=/{/^X-KDE-Shortcuts=/{/Meta+Space/!s/=/=Meta+Space,/}}' "$krunner"
 grep -m1 '^X-KDE-Shortcuts=' "$krunner" | grep -q 'Meta+Space' || die "could not add Meta+Space to KRunner"
 
-# Branding. ID stays "fedora" so that tools checking for Fedora keep working.
+# Branding. ID stays "fedora" so that tools checking for Fedora keep working. The logo, links
+# and host name are Kestrel's: "About this system" showed the Fedora logo, "Kinoite" and
+# Fedora's website (2026-11-28).
+repo=https://github.com/NeedlessPage819/KestrelOS
 sed -i \
     -e "s/^NAME=.*/NAME=\"${OS_NAME}\"/" \
     -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"${OS_NAME} $(rpm -E %fedora)\"/" \
     -e "s/^VARIANT_ID=.*/VARIANT_ID=${IMAGE_NAME}/" \
+    -e '/^VARIANT=/d' \
+    -e 's/ (Kinoite)"/"/' \
+    -e 's/^LOGO=.*/LOGO=kestrel-logo/' \
+    -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="kestrel"/' \
+    -e "s|^HOME_URL=.*|HOME_URL=\"$repo\"|" \
+    -e "s|^DOCUMENTATION_URL=.*|DOCUMENTATION_URL=\"$repo#readme\"|" \
+    -e "s|^SUPPORT_URL=.*|SUPPORT_URL=\"$repo/issues\"|" \
+    -e "s|^BUG_REPORT_URL=.*|BUG_REPORT_URL=\"$repo/issues\"|" \
     /usr/lib/os-release
+grep -q '^LOGO=kestrel-logo$' /usr/lib/os-release && ! grep -qi kinoite /usr/lib/os-release ||
+    die "os-release still has Fedora's logo or Kinoite"
+# KDE's "About this system" page takes its logo and link from here first.
+logo=/usr/share/icons/hicolor/scalable/apps/kestrel-logo.svg
+[[ -f $logo ]] || die "Kestrel logo $logo missing"
+cat > /etc/xdg/kcm-about-distrorc <<EOF
+[General]
+LogoPath=$logo
+Website=$repo
+EOF
 
 # No KDE Welcome Center: Plasma Setup already onboards new users (DECISIONS.md D15).
 # Its KDED module ignores config switches on first login, so remove the package.

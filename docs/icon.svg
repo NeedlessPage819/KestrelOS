@@ -1,5 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-<!-- Kestrel OS logo for the README: an app tile from image/artwork/kestrel_icons.py with the Kestrel bird. --><defs><linearGradient id="tlogo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fabfc"/><stop offset="1" stop-color="#4b5be4"/></linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs><linearGradient id="tlogo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fabfc"/><stop offset="1" stop-color="#4b5be4"/></linearGradient>
   <linearGradient id="elogo" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/>
     <stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
