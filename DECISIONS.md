@@ -783,3 +783,32 @@ parts at the same moment, and the second one was refused. Now the system keeps t
 date (`fwupd-refresh.timer`, also two minutes after each start); Discover then finds a fresh list
 and shows no error (checked in the VM). The empty start page on the Dell was Discover still
 loading the app list from Flathub at that moment.
+
+## D38 – No Fedora left where you see it, and HTTPS for apps built on Ubuntu
+
+**Fedora's name and logo in the system** (after D37, a search through the finished image):
+- **The system partition** was named "fedora" (Dolphin showed it). `kestrel-disk-name.service`
+  renames it to "Kestrel OS" at the start. Nothing finds the partition by its name (the boot
+  entry and fstab use its UUID), and a name that doesn't contain "fedora" is left alone.
+- **Firefox** opened Fedora's start page, had a pinned "Fedora Project - Start Page" tile, and
+  "About Firefox" said "for Fedora". Now Firefox's own start page, no pinned tile, "for Kestrel OS".
+- **Wallpapers:** Fedora's wallpapers are gone from the wallpaper picker (Kestrel's was already
+  the default); the build checks that nothing still uses them. The folder named "Fedora" stays:
+  it is only a link to Kestrel's wallpaper, and the lock screen's default setting uses it.
+- **Logo icons:** apps that ask for the system logo (`distributor-logo`, `start-here`,
+  `fedora-logo-icon`) get Kestrel's logo from the Kestrel icon theme.
+- **Left as is:** the three "Fedora" global themes in System Settings → Global Theme: Plasma and
+  Plasma Setup need them (Plasma Setup's light/dark switch applies them; Kestrel turns that into
+  Kestrel's themes on first login). `ID=fedora` and Fedora's package names stay, so software
+  that checks for Fedora keeps working.
+
+**HTTPS failed in apps that bring their own Python or OpenSSL** (for example a Nuitka or
+PyInstaller app built on Ubuntu): `CERTIFICATE_VERIFY_FAILED: unable to get local issuer
+certificate`. Every Linux distribution keeps the list of trusted certificates somewhere else, and
+such apps only look where their build system had it, mostly `/usr/lib/ssl` (Ubuntu, Debian).
+Kestrel now also offers Fedora's list there, in openSUSE's place (`/etc/ssl/ca-bundle.pem`) and
+in `/usr/local/ssl` (OpenSSL built by hand), as links to the list itself, so certificates you add
+yourself work there too. Checked: an HTTPS test app built with Nuitka on Ubuntu 22.04
+(`test/tools/https_check.py`) failed on Kestrel and works with the links. Apps should still find
+the list on their own on other systems (for example with `SSL_CERT_FILE`), but on Kestrel they
+don't have to.

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Names the system partition "Kestrel OS" instead of "fedora" (DECISIONS.md D38).
+#
+# The installer names the btrfs file system after Fedora ("fedora", "ko_fedora" in the VM test),
+# and Dolphin and other apps show that name. Nothing finds the partition by its name (fstab and
+# the boot entry use its UUID), so renaming it is safe. Only names that contain "fedora" are
+# changed, so a name the user chose stays.
+set -euo pipefail
+
+readonly NAME="Kestrel OS"
+dev=$(findmnt -n -o SOURCE --target /sysroot 2>/dev/null | sed 's/\[.*\]$//') || exit 0
+[[ -b $dev && $(lsblk -n -d -o FSTYPE "$dev") == btrfs ]] || exit 0
+# /sysroot is mounted read-only; the name is set through a writable mount of the same file
+# system (/var lives on it too).
+rw=$(findmnt -n -o TARGET,OPTIONS -S "$dev" | awk '$2 ~ /(^|,)rw(,|$)/ {print $1; exit}')
+[[ -n $rw ]] || { echo "kestrel-disk-name: no writable mount of $dev"; exit 0; }
+label=$(btrfs filesystem label "$rw")
+[[ ${label,,} == *fedora* ]] || exit 0
+btrfs filesystem label "$rw" "$NAME"
+# Tell the device database (udev, which Dolphin reads through UDisks) about the new name.
+udevadm trigger --action=change "$dev" || true
+echo "kestrel-disk-name: system partition renamed from \"$label\" to \"$NAME\""

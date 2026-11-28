@@ -1,0 +1,10 @@
+[Unit]
+Description=Kestrel OS: name the system partition "Kestrel OS" (DECISIONS.md D38)
+RequiresMountsFor=/sysroot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/kestrel/disk-name
+
+[Install]
+WantedBy=multi-user.target

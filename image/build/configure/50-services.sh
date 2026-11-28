@@ -3,6 +3,7 @@ systemctl enable \
     kestrel-gpu-setup.service \
     kestrel-flatpak-setup.service \
     kestrel-boot-entry.service \
+    kestrel-disk-name.service \
     fwupd-refresh.timer \
     cups.socket
 

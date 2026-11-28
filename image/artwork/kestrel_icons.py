@@ -355,7 +355,8 @@ INSTALL = {
         "app-archiver": ["org.kde.ark", "ark", "utilities-file-archiver"],
         # Own name, not "system-software-install": that one means "install software" in other apps.
         "app-installer": ["kestrel-installer", "anaconda", "org.fedoraproject.AnacondaInstaller", "liveinst"],
-        "app-logo": ["kestrel-logo"],
+        # The system logo: apps asking for the distribution logo get Kestrel, not Fedora (D38).
+        "app-logo": ["kestrel-logo", "distributor-logo", "start-here", "fedora-logo-icon", "system-logo-icon"],
     },
     "places": {
         "trash": ["user-trash"],
