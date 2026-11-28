@@ -97,6 +97,15 @@ without Nvidia the Nvidia driver stays fully off and cannot cause problems.
 If Secure Boot is on, you have to confirm this key once. After the restart a
 blue screen ("MOK") appears, password: `universalblue`. This only affects Nvidia computers.
 
+**Fix (2026-11-28, real PC with GTX 1660 Ti):** after installing, the desktop stayed black with
+only a mouse pointer at every start. The setup step tried to switch on three Nvidia sleep
+services that current drivers (6xx) no longer have (the kernel module handles sleep itself
+now). That command failed and stopped the whole step before the driver was switched on, so the
+card stayed on nouveau (the black screen from D25), and because the step never finished, the
+same happened at every start. Now the step only switches on services that exist, reports a
+failed step instead of stopping halfway, and the VM test runs the Nvidia path with a
+simulated card (`KESTREL_GPU_SETUP_TEST=1`), which the VM without Nvidia never did before.
+
 ---
 
 ## D6 – Gaming software

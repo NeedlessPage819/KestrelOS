@@ -46,6 +46,9 @@ vm_accel=
 
 log() { printf '\n=== %s\n' "$*"; }
 
+# Runs a command as root on the VM (sudo with the test account's password).
+as_root() { remote "echo '$TEST_PASSWORD' | sudo -S -p '' sh -c $(printf %q "$1")"; }
+
 check() {
     local name=$1; shift
     if "$@"; then
@@ -199,6 +202,14 @@ check "Windows programs open with Wine" in_session \
 check "Wine has its .NET and HTML engines" remote \
     'compgen -G "/usr/share/wine/mono/wine-mono-*" >/dev/null && compgen -G "/usr/share/wine/gecko/wine-gecko-*" >/dev/null'
 check "GPU setup ran" remote 'test -f /var/lib/kestrel/gpu-setup.done'
+# The Nvidia path of the GPU setup, with a simulated card (the VM has none): every step must
+# work. A missing service stopped it on a real GTX 1660 Ti, leaving the desktop black (D5).
+# The staged change is thrown away again, so the rest of the test runs unchanged.
+check "Nvidia driver setup works (simulated card)" as_root \
+    'KESTREL_GPU_SETUP_TEST=1 /usr/libexec/kestrel/gpu-setup &&
+     grep -qx "blacklist nouveau" /etc/modprobe.d/kestrel-gpu.conf &&
+     rpm-ostree status --json | python3 -c "import json,sys; sys.exit(not json.load(sys.stdin)[\"deployments\"][0].get(\"staged\"))"
+     r=$?; rpm-ostree cleanup -p >/dev/null; rm -f /etc/modprobe.d/kestrel-gpu.conf; exit $r'
 check "kestrel command works" remote 'kestrel help | grep -q rollback'
 check "ntsync device available" remote 'test -c /dev/ntsync'
 check "Boot screen: Kestrel theme, graphical boot" remote     'grep -qw rhgb /proc/cmdline && grep -qx "Theme=kestrel" /etc/plymouth/plymouthd.conf'

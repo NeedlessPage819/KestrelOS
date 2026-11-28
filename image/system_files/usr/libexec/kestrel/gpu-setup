@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Enables the Nvidia driver once per installation if a supported GPU is present (DECISIONS.md D5).
 # Turing (GTX 16xx / RTX 20xx) and newer use nvidia-open; everything else keeps Mesa/nouveau.
-set -euo pipefail
+#
+# KESTREL_GPU_SETUP_TEST=1 (VM test only): act as if such a card were present, but skip the
+# Secure Boot key request and the restart, so test/vm-test.sh can run this path without Nvidia.
+set -uo pipefail
 
 readonly STATE_DIR=/var/lib/kestrel
 readonly DONE="$STATE_DIR/gpu-setup.done"
@@ -10,10 +13,12 @@ readonly MOK_KEY=/etc/pki/akmods/certs/akmods-ublue.der
 readonly MOK_PASSWORD=universalblue
 # Device IDs from 0x1e00 upward are Turing or newer.
 readonly FIRST_TURING_ID=$((0x1e00))
+readonly TEST=${KESTREL_GPU_SETUP_TEST:-0}
 
 log() { echo "kestrel-gpu-setup: $*"; }
 
 supported_nvidia_gpu() {
+    (( TEST )) && return 0
     local dev
     for dev in /sys/bus/pci/devices/*; do
         [[ $(<"$dev/vendor") == 0x10de && $(<"$dev/class") == 0x03* ]] || continue
@@ -26,31 +31,54 @@ secure_boot_enabled() {
     mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled'
 }
 
+# Returns non-zero if the driver could not be switched on; the caller then leaves the system
+# as it is and tries again at the next start.
 enable_nvidia() {
-    cat >"$MODPROBE_OVERRIDE" <<'EOF'
+    # nouveau must stay off: on GTX 16xx and newer it often leaves Plasma black with only a
+    # mouse pointer (DECISIONS.md D25). Without nvidia the picture then comes from the firmware.
+    cat >"$MODPROBE_OVERRIDE" <<'EOF' || return 1
 # Written by kestrel-gpu-setup: supported Nvidia GPU found, nvidia-open enabled.
 blacklist nouveau
 blacklist nova_core
 options nvidia-drm modeset=1 fbdev=1
 EOF
-    systemctl enable nvidia-suspend.service nvidia-resume.service nvidia-hibernate.service
+    # Older drivers needed these services for sleep; since driver 6xx the kernel module does it
+    # itself (nvidia.conf: NVreg_PreserveVideoMemoryAllocations) and the services are gone.
+    # A missing one stopped this whole setup on a GTX 1660 Ti (2026-11-28), so enable only
+    # what exists.
+    local unit
+    for unit in nvidia-suspend.service nvidia-resume.service nvidia-hibernate.service; do
+        if systemctl cat "$unit" >/dev/null 2>&1; then
+            systemctl enable "$unit" || log "could not enable $unit (sleep may not work)"
+        fi
+    done
     rpm-ostree kargs \
         --append-if-missing=rd.driver.blacklist=nouveau,nova_core \
-        --append-if-missing=modprobe.blacklist=nouveau,nova_core
+        --append-if-missing=modprobe.blacklist=nouveau,nova_core || { log "could not set kernel arguments"; return 1; }
 
-    if secure_boot_enabled && [[ -f $MOK_KEY ]] && ! mokutil --test-key "$MOK_KEY" | grep -q 'already enrolled'; then
+    if (( !TEST )) && secure_boot_enabled && [[ -f $MOK_KEY ]] && ! mokutil --test-key "$MOK_KEY" | grep -q 'already enrolled'; then
         log "Secure Boot is on: requesting enrollment of the Nvidia module key (password: $MOK_PASSWORD)"
-        printf '%s\n%s\n' "$MOK_PASSWORD" "$MOK_PASSWORD" | mokutil --import "$MOK_KEY"
+        printf '%s\n%s\n' "$MOK_PASSWORD" "$MOK_PASSWORD" | mokutil --import "$MOK_KEY" ||
+            log "could not request the key enrollment; the driver will not load with Secure Boot on"
         plymouth display-message --text="Nvidia: after the restart choose 'Enroll MOK', password: $MOK_PASSWORD" || true
         sleep 10
     fi
+    return 0
 }
 
 mkdir -p "$STATE_DIR"
 if supported_nvidia_gpu; then
     log "supported Nvidia GPU found, enabling nvidia-open"
-    enable_nvidia
+    if ! enable_nvidia; then
+        log "ERROR: enabling the Nvidia driver failed, will try again at the next start"
+        exit 1
+    fi
     touch "$DONE"
+    if (( TEST )); then
+        log "test mode: no restart"
+        exit 0
+    fi
+    log "restarting to load the Nvidia driver"
     systemctl reboot
 else
     log "no supported Nvidia GPU, keeping Mesa drivers"
