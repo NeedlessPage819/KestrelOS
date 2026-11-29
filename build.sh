@@ -29,11 +29,21 @@ readonly LIVE_TAG="localhost/${IMAGE_NAME}-live:${FEDORA_VERSION}"
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 build_image() {
+    # The Nvidia driver must be built for exactly the base image's kernel. Universal Blue's
+    # "main-44" tag of the driver image moves to a new kernel before the base image does
+    # (2026-11-29: driver for a newer kernel, base still on 7.3.4), so use the per-kernel tag.
+    podman pull -q "$BASE_IMAGE:$FEDORA_VERSION" >/dev/null
+    local kernel
+    kernel=$(podman run --rm "$BASE_IMAGE:$FEDORA_VERSION" rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel | head -1)
+    [[ -n $kernel ]] || die "could not read the base image's kernel version"
+    AKMODS_NVIDIA_TAG="main-${FEDORA_VERSION}-${kernel}"
+    echo "base image kernel $kernel, Nvidia driver image $AKMODS_NVIDIA_IMAGE:$AKMODS_NVIDIA_TAG"
     podman build \
         --pull=newer \
         --build-arg FEDORA_VERSION="$FEDORA_VERSION" \
         --build-arg BASE_IMAGE="$BASE_IMAGE" \
         --build-arg AKMODS_NVIDIA_IMAGE="$AKMODS_NVIDIA_IMAGE" \
+        --build-arg AKMODS_NVIDIA_TAG="$AKMODS_NVIDIA_TAG" \
         --build-arg OS_NAME="$OS_NAME" \
         --build-arg IMAGE_NAME="$IMAGE_NAME" \
         --build-arg UPDATE_SOURCE="$UPDATE_SOURCE" \
@@ -53,7 +63,7 @@ write_manifest() {
         echo "git:     $(git rev-parse HEAD 2>/dev/null || echo unknown)$(git diff --quiet 2>/dev/null || echo ' (dirty)')"
         echo "image:   $TAG $(podman image inspect --format '{{.Digest}}' "$TAG")"
         local ref
-        for ref in "$BASE_IMAGE:$FEDORA_VERSION" "$AKMODS_NVIDIA_IMAGE:main-$FEDORA_VERSION"; do
+        for ref in "$BASE_IMAGE:$FEDORA_VERSION" "$AKMODS_NVIDIA_IMAGE:$AKMODS_NVIDIA_TAG"; do
             echo "input:   $ref $(podman image inspect --format '{{.Digest}}' "$ref")"
         done
         echo "input:   $WHITESUR_ICONS_REPO $WHITESUR_ICONS_TAG $WHITESUR_ICONS_COMMIT"

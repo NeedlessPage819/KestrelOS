@@ -2,9 +2,11 @@
 ARG FEDORA_VERSION=44
 ARG BASE_IMAGE=ghcr.io/ublue-os/kinoite-main
 ARG AKMODS_NVIDIA_IMAGE=ghcr.io/ublue-os/akmods-nvidia-open
+# Set by build.sh to the tag for the base image's exact kernel ("main-44-<kernel>").
+ARG AKMODS_NVIDIA_TAG=main-44
 
 # Prebuilt, signed Nvidia kernel modules matching the base image kernel.
-FROM ${AKMODS_NVIDIA_IMAGE}:main-${FEDORA_VERSION} AS akmods-nvidia
+FROM ${AKMODS_NVIDIA_IMAGE}:${AKMODS_NVIDIA_TAG} AS akmods-nvidia
 
 # macOS-style icons (DECISIONS.md D17). Built in their own stage: the clone is pinned to a
 # tag and checked against the expected commit, and its installer never runs in the image.
