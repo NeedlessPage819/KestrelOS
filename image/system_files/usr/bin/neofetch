@@ -1,0 +1,4 @@
+#!/bin/sh
+# neofetch is no longer developed (and no longer in Fedora); its successor fastfetch shows the
+# same, with Kestrel's logo (DECISIONS.md D40).
+exec fastfetch "$@"

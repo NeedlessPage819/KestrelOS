@@ -4,3 +4,6 @@ jetbrains-mono-fonts
 
 # System updates in Discover, next to app updates (DECISIONS.md D36).
 plasma-discover-rpm-ostree
+
+# System info in the terminal with Kestrel's logo (DECISIONS.md D40); `neofetch` starts it too.
+fastfetch

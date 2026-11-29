@@ -23,3 +23,9 @@ rm -rf "${fedora_walls[@]}"
 
 # The system logo icon names point at Kestrel's logo in the Kestrel icon theme (kestrel_icons.py).
 [[ -f /usr/share/icons/Kestrel/apps/kestrel/distributor-logo.svg ]] || die "Kestrel system logo icons missing"
+
+# fastfetch shows Kestrel's bird instead of Fedora's logo (D40, /etc/xdg/fastfetch/config.jsonc).
+[[ -s /usr/share/kestrel/fastfetch/logo.txt && -s /etc/xdg/fastfetch/config.jsonc ]] || die "Kestrel's fastfetch config missing"
+command -v fastfetch >/dev/null || die "fastfetch missing"
+fastfetch --pipe true --logo none -s os 2>&1 | grep -q "Kestrel OS" || die "fastfetch does not show Kestrel OS"
+

@@ -1,0 +1,39 @@
+// Kestrel's fastfetch (DECISIONS.md D40): the Kestrel bird in Kestrel's colours instead of
+// Fedora's logo, Kestrel's version, and the real disk ("/" is only the read-only system image
+// on Kestrel, so fastfetch showed "42 MiB, 100 %"). Your own ~/.config/fastfetch/config.jsonc
+// replaces this file.
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "file",
+        "source": "/usr/share/kestrel/fastfetch/logo.txt",
+        "color": { "1": "38;2;159;171;252", "2": "38;2;111;75;220" },
+        "padding": { "top": 2, "left": 1, "right": 3 }
+    },
+    "display": {
+        "color": { "keys": "38;2;123;139;248", "title": "38;2;159;171;252" },
+        "separator": "  "
+    },
+    "modules": [
+        "title",
+        "separator",
+        { "type": "os", "format": "{name} {version}" },
+        "host",
+        "kernel",
+        "uptime",
+        "packages",
+        "shell",
+        "display",
+        "de",
+        "wm",
+        "terminal",
+        "cpu",
+        "gpu",
+        "memory",
+        { "type": "disk", "folders": "/var", "key": "Disk" },
+        "battery",
+        "locale",
+        "break",
+        "colors"
+    ]
+}

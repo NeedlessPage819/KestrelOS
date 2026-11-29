@@ -837,3 +837,23 @@ the letters to the search field). Checked in the VM with the virtual controller:
 area opens the keyboard with a controller and not without; the Launchpad opens without it, the
 D-pad selects, up into the search field opens it; typing "ke" without a controller searches.
 
+## D40 – fastfetch with Kestrel's logo; installing programs on a read-only system
+
+**fastfetch** is part of Kestrel, with its own look (`/etc/xdg/fastfetch/config.jsonc`): the
+Kestrel bird (drawn from the same shape as the logo, in the two blue and violet tones of the
+icon tile) instead of Fedora's logo, Kestrel's version (`Kestrel OS 44.20261129.0`), and the real
+disk: `/` is only the read-only system image on Kestrel, so fastfetch showed "42 MiB, 100 %".
+`neofetch` starts fastfetch too (neofetch itself is no longer developed and no longer in
+Fedora). A config in `~/.config/fastfetch/` replaces Kestrel's.
+
+**Why `dnf install` says "read-only":** the system part (`/usr`) is one finished, signed image
+(D2, D36). That is what makes updates all-or-nothing and every update undoable. `dnf install
+--transient` only adds a layer in memory that is gone after the next restart. Ways to install
+for good:
+- apps with a window: Flatpak, in Discover (D8);
+- tools that have to be part of the system: `rpm-ostree install <package>` (after a restart,
+  kept through updates);
+- developer tools and anything from other distributions: Distrobox or Toolbx (both included),
+  a normal Linux in a container where `dnf` or `apt` work as usual;
+- things everyone should have: into the Kestrel image (like fastfetch).
+
