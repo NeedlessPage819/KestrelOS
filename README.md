@@ -34,7 +34,8 @@ base. Out of the box it has:
 - **Gaming ready**: Steam, Proton, Wine, Heroic, Lutris, Bottles, GameMode, MangoHud, Gamescope.
   Secure Boot stays on, so anti-cheat games like Rocket League can run.
 - **Controller on the desktop**: a stick moves the pointer, Start opens the Launchpad, A and B are
-  Enter and Esc. Paused automatically while a game runs.
+  Enter and Esc, and selecting a text field opens an on-screen keyboard. Paused automatically
+  while a game runs.
 - **Windows programs** open with a double click through Wine, 64- and 32-bit.
 - **Updates that don't break things**: new versions come signed from the internet, are prepared in
   the background and switch at the next restart. The previous version stays in the boot menu.
@@ -159,12 +160,13 @@ All screenshots are from the automatic and manual tests in a VM.
 | A / B | Enter / Esc |
 | D-pad | arrow keys |
 | Start | opens the Launchpad |
-| X | on-screen keyboard |
+| Text field selected | the on-screen keyboard opens by itself, like on a console |
 | Y | space |
 | LB / RB | Ctrl / Alt |
 
-While a game runs (Steam, Wine/Proton, Gamescope, emulators), Kestrel pauses this, so the game
-doesn't get every press twice. Off switch: **System Settings → Game Controller**.
+In the Launchpad the D-pad moves over the icons; up from the top row goes to the search field
+and opens the keyboard. While a game runs (Steam, Wine/Proton, Gamescope, emulators), Kestrel
+pauses all this, so the game doesn't get every press twice. Off switch: **System Settings → Game Controller**.
 
 ## Updates
 

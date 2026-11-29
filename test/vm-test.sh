@@ -230,6 +230,7 @@ check "Only images with Kestrel's signature are accepted" remote \
 check "Game controllers work on the desktop" in_session \
     'dbus-send --session --print-reply --dest=org.kde.KWin /Plugins org.freedesktop.DBus.Properties.Get string:org.kde.KWin.Plugins string:LoadedPlugins | grep -q "\"gamecontroller\""'
 check "Controller guard for games runs" remote 'pgrep -u "$USER" -f /usr/libexec/kestrel/gamepad-guard >/dev/null'
+check "On-screen keyboard watcher for controllers runs" remote 'pgrep -u "$USER" -f "dbus-monitor.*VirtualKeyboard" >/dev/null'
 
 sshpass -p "$TEST_PASSWORD" scp -q -P "$SSH_PORT" \
     -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \

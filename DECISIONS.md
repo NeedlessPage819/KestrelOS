@@ -710,7 +710,7 @@ desktop, like a mouse and keyboard:
 | A / B | Enter / Esc (open, back, close) |
 | D-pad | arrow keys |
 | Start | opens the Launchpad (like the Super key) |
-| X | on-screen keyboard (typing, e.g. in the Launchpad search) |
+| Text field selected | on-screen keyboard (D39) |
 | Y | space |
 | LB / RB | Ctrl / Alt |
 
@@ -812,3 +812,28 @@ yourself work there too. Checked: an HTTPS test app built with Nuitka on Ubuntu 
 (`test/tools/https_check.py`) failed on Kestrel and works with the links. Apps should still find
 the list on their own on other systems (for example with `SSL_CERT_FILE`), but on Kestrel they
 don't have to.
+
+## D39 – On-screen keyboard with a controller, like on a console
+
+**What:** while a game controller is connected, selecting a text field (with the pointer or,
+in the Launchpad, by going up from the top row of icons) opens the on-screen keyboard. Its keys
+are pressed with the pointer (stick + trigger). Without a controller nothing changes: then a
+physical keyboard is used.
+
+**Why it didn't open before:** when a text field gets the focus, KWin's input method becomes
+"active", but KWin shows the keyboard by itself only after touch or pen input; controller input
+counts as mouse and keyboard. The controller's X button is meant to open it, but in KWin 6.8 that
+does not work yet (marked "TO-DO" in KWin's code; checked in the VM: nothing happens).
+
+**How:** the controller service (`gamepad-guard`, D35) listens for KWin's signal that a text
+field got the focus and, while a controller is connected and no game runs, asks KWin to show the
+keyboard (`forceActivate`, the same call KWin's X button was meant to make). It finds controllers
+in udev's device list without opening them (an opened controller would make KWin think a game
+uses it). It changes no settings: KWin's own keyboard setting stays as it is.
+
+**Launchpad:** it no longer puts the focus in its search field when it opens, else the keyboard
+would cover the icons right away. Typing on a keyboard still searches at once (the window hands
+the letters to the search field). Checked in the VM with the virtual controller: KWrite's text
+area opens the keyboard with a controller and not without; the Launchpad opens without it, the
+D-pad selects, up into the search field opens it; typing "ke" without a controller searches.
+

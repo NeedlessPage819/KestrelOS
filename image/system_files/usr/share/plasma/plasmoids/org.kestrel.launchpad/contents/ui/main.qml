@@ -35,7 +35,11 @@ PlasmoidItem {
         open = true
         view.reset()
         dash.showFullScreen()      // covers the whole screen, top bar and dock included
-        view.searchField.forceActiveFocus()
+        // The grid has the focus, not the search field (DECISIONS.md D39): a focused text field
+        // opens the on-screen keyboard while a game controller is connected, which would cover
+        // the icons. Typing still searches at once: the window hands letters to the search field
+        // (keyEventProxy), which then takes the focus.
+        view.forceActiveFocus()
         openAnimation.restart()
     }
     function close() {
@@ -154,6 +158,21 @@ PlasmoidItem {
             onClicked: root.close()      // a click on empty space closes, like on the Mac
             onWheel: wheel => pages.wheelStep(wheel)      // also outside the grid
 
+            // Keys while the grid has the focus (arrows, Enter and Page keys are not handed to
+            // the search field). Up from the top row goes to the search field, like on a console.
+            Keys.onPressed: event => {
+                const k = event.key
+                if (k === Qt.Key_Return || k === Qt.Key_Enter) search.openSelected()
+                else if (k === Qt.Key_PageDown) { sel = -1; pages.incrementCurrentIndex() }
+                else if (k === Qt.Key_PageUp) { sel = -1; pages.decrementCurrentIndex() }
+                else if (k === Qt.Key_Up && sel < 0) search.forceActiveFocus()
+                else if (k === Qt.Key_Up || k === Qt.Key_Down || k === Qt.Key_Left || k === Qt.Key_Right) {
+                    move(k)
+                    if (k === Qt.Key_Up && sel < 0) search.forceActiveFocus()
+                } else return
+                event.accepted = true
+            }
+
             function reset() {
                 search.text = ""
                 sel = -1
@@ -221,7 +240,6 @@ PlasmoidItem {
                     placeholderTextColor: Qt.rgba(1, 1, 1, 0.65)
                     font.pixelSize: Math.round(15 * view.s)
                     horizontalAlignment: activeFocus || text ? TextInput.AlignLeft : TextInput.AlignHCenter
-                    focus: true
                     background: Rectangle {
                         radius: height / 2
                         color: Qt.rgba(1, 1, 1, search.activeFocus ? 0.22 : 0.16)

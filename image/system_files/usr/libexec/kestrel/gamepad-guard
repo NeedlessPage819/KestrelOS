@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-# Desktop control with a game controller, paused while a game runs (DECISIONS.md D35).
+# Desktop control with a game controller (DECISIONS.md D35, D39).
 #
 # KWin's game controller plugin turns a controller into pointer and keyboard on the desktop:
 # a stick moves the pointer, A is Enter, B Esc, the D-pad the arrow keys, Start opens the
-# Launchpad, X the on-screen keyboard, the triggers click. In games that is harmful: Steam reads
-# the controller in a way KWin does not notice (KDE bug 515994), so a game would get every
-# press twice, once as controller and once as keyboard (B = Esc opens the pause menu). So while
-# a game runs, this unloads the plugin, and loads it again when the game has ended.
+# Launchpad, the triggers click. This service adds two things around it:
+#
+# 1. Paused during games. Steam reads the controller in a way KWin does not notice (KDE bug
+#    515994), so a game would get every press twice, once as controller and once as keyboard
+#    (B = Esc opens the pause menu). While a game runs, the plugin is unloaded.
+#
+# 2. On-screen keyboard like on a console. When a text field gets the focus, KWin's input method
+#    becomes "active", but KWin shows the keyboard by itself only after touch or pen input; the
+#    plugin's own X button for it does not work yet (a "TO-DO" in KWin). So while a controller is
+#    connected and no game runs, this opens the keyboard (KWin's forceActivate) whenever a text
+#    field gets the focus. Without a controller nothing changes: a physical keyboard is used.
 #
 # Only when controller control is switched on (System Settings > Game Controller, kwinrc
-# [Plugins] gamecontrollerEnabled); switched off, this does nothing.
+# [Plugins] gamecontrollerEnabled); switched off, this changes nothing.
 set -u
 
 # Process names of running games: Steam's game launcher (also for Proton games), Wine and
@@ -19,10 +26,40 @@ games='reaper|wineserver|gamescope|gamescope-wl|retroarch|rpcs3|pcsx2-qt|dolphin
 plugins() { dbus-send --session --print-reply --dest=org.kde.KWin /Plugins "$@" 2>/dev/null; }
 loaded() { plugins org.freedesktop.DBus.Properties.Get string:org.kde.KWin.Plugins string:LoadedPlugins | grep -q '"gamecontroller"'; }
 
+vk() { dbus-send --session --print-reply --dest=org.kde.KWin /VirtualKeyboard "$@" 2>/dev/null; }
+vk_get() { vk org.freedesktop.DBus.Properties.Get string:org.kde.kwin.VirtualKeyboard "string:$1" | awk '/variant/ {print $3}'; }
+
+# A controller is connected: the device database (udev) knows it as a joystick. Read from
+# udev's files, without opening the controller: KWin would take an open controller for a game
+# using it and stop desktop control.
+controller_connected() { grep -qs '^E:ID_INPUT_JOYSTICK=1' /run/udev/data/c13:*; }
+
+# "Console mode" (controller connected, desktop control on, no game) as a flag file, read by
+# the text field watcher below.
+console=${XDG_RUNTIME_DIR:-/tmp}/kestrel-controller-desktop
+rm -f "$console"
+
+# Opens the keyboard when a text field gets the focus while in console mode.
+watch_text_fields() {
+    dbus-monitor --session \
+        "type='signal',path='/VirtualKeyboard',interface='org.kde.kwin.VirtualKeyboard',member='activeChanged'" 2>/dev/null |
+    while read -r line; do
+        [[ $line == *member=activeChanged* && -f $console ]] || continue
+        sleep 0.2      # let KWin finish handing the focus to the text field
+        if [[ $(vk_get active) == true && $(vk_get visible) == false ]]; then
+            vk org.kde.kwin.VirtualKeyboard.forceActivate >/dev/null && echo "text field focused: on-screen keyboard opened"
+        fi
+    done
+}
+watch_text_fields &
+watcher=$!
+trap 'rm -f "$console"; kill "$watcher" 2>/dev/null' EXIT
+
 paused=0
 while sleep 3; do
     if [[ $(kreadconfig6 --file kwinrc --group Plugins --key gamecontrollerEnabled --default true) != true ]]; then
         paused=0
+        rm -f "$console"
         continue
     fi
     if pgrep -u "$UID" -x "$games" >/dev/null; then
@@ -31,9 +68,16 @@ while sleep 3; do
                 echo "game running: controller desktop control paused"
             paused=1
         fi
+        rm -f "$console"
+        continue
     elif (( paused )); then
         loaded || { plugins org.kde.KWin.Plugins.LoadPlugin string:gamecontroller >/dev/null &&
             echo "no game running: controller desktop control on again"; }
         paused=0
+    fi
+    if controller_connected; then
+        [[ -f $console ]] || { touch "$console"; echo "controller connected: on-screen keyboard opens on text fields"; }
+    elif [[ -f $console ]]; then
+        rm -f "$console"; echo "controller gone: on-screen keyboard only on request again"
     fi
 done
