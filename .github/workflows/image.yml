@@ -57,8 +57,7 @@ jobs:
           # On failure the end of the log becomes an error note, readable without signing in.
           if ! sudo ./build.sh image > build.log 2>&1; then
               tail -n 25 build.log
-              echo "::error title=Image build failed::$(tail -n 25 build.log | cut -c1-200 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/
-/%0A/g')"
+              echo "::error title=Image build failed::$(tail -n 25 build.log | cut -c1-200 | tr -d '%' | paste -sd '|')"
               exit 1
           fi
           tail -n 5 build.log
